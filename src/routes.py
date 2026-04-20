@@ -24,7 +24,6 @@ GET /readyz
     sequences before constructing the file path.
 """
 
-import asyncio
 import os
 
 import structlog
@@ -112,10 +111,7 @@ async def get_calendar(name: str):
 
     try:
         log.info("serve_calendar", feed=name, path=f"/{name}.ics")
-        # Run the synchronous CSV→iCal conversion (which may block on
-        # Nominatim rate-limiting) in a thread-pool worker so the async
-        # event loop stays responsive during geocoding delays.
-        ical_content = await asyncio.to_thread(csv_to_ical, csv_path, name)
+        ical_content = await csv_to_ical(csv_path, name)
         return Response(content=ical_content, media_type="text/calendar")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
