@@ -1,5 +1,6 @@
 # extra stuff
 .direnv/
+.worktrees/
 .venv/
 data/*
 !data/.keep

@@ -18,7 +18,7 @@ A lightweight Python server built with **FastAPI** that dynamically generates an
 - **Dynamic iCal Generation**: Automatically converts CSV files in the `data/` directory to standard iCal format.
 - **All-Day Events**: Supports all-day events by setting the duration to `1d` or `2d` (ignores the time column).
 - **Timezone Awareness**: Supports localized event times (default: `Europe/Berlin`) using `pytz`.
-- **Modern Toolchain**: 
+- **Modern Toolchain**:
   - Managed with [uv](https://github.com/astral-sh/uv) for high-performance dependency management.
   - Reproducible development environments with [Nix Flakes](https://nixos.org/) and `uv2nix`.
   - Pinned to **Python 3.13**.
@@ -69,6 +69,7 @@ uv run uvicorn src.main:app --reload
 CSV files should be placed in the `data/` directory. The filename becomes the calendar name.
 
 **Format Example (`events.csv`):**
+
 ```csv
 date,time,duration,location_name,location,place,name,description,timezone
 11.04.2026,09:00,8h,Bäckerei Musterstadt,Musterstraße 123 12345 Musterstadt,Germany,Frühstücks-Spezial,Leckere Croissants für alle!,Europe/Berlin
@@ -157,6 +158,7 @@ docker compose up
 ```
 
 Alternatively, to build it locally:
+
 ```bash
 docker compose up --build
 ```

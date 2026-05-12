@@ -8,11 +8,11 @@ every entry, and assembles them into a ``VCALENDAR`` payload.
 
 import csv
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytz
-from icalendar import Calendar, Event
+from icalendar import Alarm, Calendar, Event
 
 from src.models import CSVEntry
 from src.settings import settings
@@ -103,6 +103,15 @@ def _add_time_properties(event: Event, entry: CSVEntry) -> None:
         event.add("dtend", start_dt + duration)
 
 
+def _add_default_alarm(event: Event) -> None:
+    """Attach the default reminder alarm to *event*."""
+    alarm = Alarm()
+    alarm.add("action", "DISPLAY")
+    alarm.add("description", "Reminder")
+    alarm.add("trigger", timedelta(days=-1))
+    event.add_component(alarm)
+
+
 def _build_event(entry: CSVEntry, calendar_name: str) -> Event:
     """Construct a single ``VEVENT`` component from a parsed CSV row.
 
@@ -122,6 +131,7 @@ def _build_event(entry: CSVEntry, calendar_name: str) -> Event:
 
     _add_location_properties(event, entry)
     _add_time_properties(event, entry)
+    _add_default_alarm(event)
 
     return event
 

@@ -56,22 +56,20 @@
           python = pkgs.python313;
 
           # Overrides for python packages
-          pyprojectOverrides =
-            final: prev:
-            {
-              # package source filtering for simple-ical-server package
-              simple-ical-server = prev.simple-ical-server.overrideAttrs (old: {
-                src = lib.cleanSourceWith {
-                  src = ./.;
-                  filter =
-                    path: type:
-                    let
-                      baseName = baseNameOf (toString path);
-                    in
-                    baseName == "pyproject.toml" || baseName == "uv.lock" || baseName == "README.md";
-                };
-              });
-            };
+          pyprojectOverrides = final: prev: {
+            # package source filtering for simple-ical-server package
+            simple-ical-server = prev.simple-ical-server.overrideAttrs (old: {
+              src = lib.cleanSourceWith {
+                src = ./.;
+                filter =
+                  path: type:
+                  let
+                    baseName = baseNameOf (toString path);
+                  in
+                  baseName == "pyproject.toml" || baseName == "uv.lock" || baseName == "README.md";
+              };
+            });
+          };
         in
         (pkgs.callPackage pyproject-nix.build.packages {
           inherit python;

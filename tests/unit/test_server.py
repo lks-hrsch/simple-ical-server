@@ -78,6 +78,15 @@ def test_get_calendar_ics():
     assert "TZID:Europe/Berlin" in response.text or "TZID=Europe/Berlin" in response.text
 
 
+def test_get_calendar_ics_includes_default_alarm():
+    response = client.get("/birthdays.ics")
+    assert response.status_code == 200
+    assert response.text.count("BEGIN:VALARM") == response.text.count("BEGIN:VEVENT")
+    assert "TRIGGER:-P1D" in response.text
+    assert "ACTION:DISPLAY" in response.text
+    assert "DESCRIPTION:Reminder" in response.text
+
+
 def test_get_calendar_ics_allday():
     response = client.get("/allday.ics")
     assert response.status_code == 200
@@ -93,6 +102,15 @@ def test_get_calendar_ics_allday():
     assert "Long Event" in response.text
     assert "DTSTART;VALUE=DATE:20240514" in response.text
     assert "DTEND;VALUE=DATE:20240519" in response.text
+
+
+def test_get_calendar_ics_allday_includes_default_alarm():
+    response = client.get("/allday.ics")
+    assert response.status_code == 200
+    assert response.text.count("BEGIN:VALARM") == response.text.count("BEGIN:VEVENT")
+    assert "TRIGGER:-P1D" in response.text
+    assert "ACTION:DISPLAY" in response.text
+    assert "DESCRIPTION:Reminder" in response.text
 
 
 def test_get_calendar_not_found():

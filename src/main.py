@@ -8,6 +8,6 @@ from fastapi import FastAPI
 
 from src.routes import router
 
-app = FastAPI(title="Simple iCal Server")
+app = FastAPI(title="Simple iCal Server", description="A simple iCal server for serving calendar files.")
 
 app.include_router(router)
