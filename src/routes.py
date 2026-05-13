@@ -26,6 +26,7 @@ GET /readyz
 
 import os
 
+import structlog
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import JSONResponse
 
@@ -33,6 +34,7 @@ from src.settings import settings
 from src.utils.ical import csv_to_ical
 
 router = APIRouter()
+log = structlog.get_logger(__name__)
 
 
 @router.get("/")
@@ -108,6 +110,7 @@ async def get_calendar(name: str):
         raise HTTPException(status_code=404, detail="Calendar not found")
 
     try:
+        log.info("serve_calendar", feed=name, path=f"/{name}.ics")
         ical_content = csv_to_ical(csv_path, name)
         return Response(content=ical_content, media_type="text/calendar")
     except Exception as e:
@@ -123,6 +126,7 @@ async def healthz():
         response indicates the process is alive and the event loop is
         running.
     """
+    log.info("health_check", path="/healthz")
     return {"status": "ok"}
 
 

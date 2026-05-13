@@ -30,6 +30,7 @@ A lightweight Python server built with **FastAPI** that dynamically generates an
   - **License**: Licensed under the **GNU Affero General Public License v3.0**.
   - **Code Ownership**: Defined `.github/CODEOWNERS`.
 - **Health Checks**: `/healthz` and `/readyz` endpoints for monitoring.
+- **Logging**: Emits plain console logs for startup and request events.
 
 ## Getting Started
 
@@ -54,8 +55,12 @@ uv sync
 ### Running the Server
 
 ```bash
-uv run uvicorn src.main:app --reload
+uv run python -m src.serve
 ```
+
+## Logging
+
+The app uses structlog for structured JSON logs. The shared logging config is applied before Uvicorn starts, so startup, request, access, and server logs all use the same format.
 
 ## API Endpoints
 
