@@ -23,6 +23,7 @@ A lightweight Python server built with **FastAPI** that dynamically generates an
   - Reproducible development environments with [Nix Flakes](https://nixos.org/) and `uv2nix`.
   - Pinned to **Python 3.13**.
   - Configuration via **Pydantic Settings** (supports `.env` files and environment variables).
+  - Agent skills (`.claude/skills/`, `.agents/skills/`) installed and managed via [skills.sh](https://www.skills.sh/).
 - **CI/CD Driven**:
   - **GitHub Actions**: Automated testing and linting via Nix on every push.
   - **Docker Ready**: Multi-arch builds (`amd64`, `arm64`) triggered by version tags.
