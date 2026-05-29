@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from icalendar import Calendar
 
+import src.utils.location as loc_module
 from src.utils.ical import csv_to_ical
 from src.utils.location import format_address, get_coordinates
 from src.utils.time import parse_duration
@@ -185,6 +186,61 @@ def test_get_coordinates_geocoder_raises_exception():
         get_coordinates.cache_clear()
         result = get_coordinates("Broken Address")
         assert result is None
+
+
+# --- Nominatim rate-limiting tests ---
+
+
+def test_rate_limiter_sleeps_for_remaining_interval():
+    limiter = loc_module._RateLimiter(1.0)
+
+    # Last call recorded at t=100.0; "now" is t=100.3, so 0.7 s remains.
+    limiter._last = 100.0
+    sleeps = []
+    with patch("src.utils.location.time.monotonic", side_effect=[100.3, 101.0]):
+        with patch("src.utils.location.time.sleep", side_effect=sleeps.append):
+            limiter.wait()
+
+    assert sleeps == [pytest.approx(0.7)]
+
+
+def test_rate_limiter_does_not_sleep_when_interval_elapsed():
+    limiter = loc_module._RateLimiter(1.0)
+
+    # Last call was 1.5 s ago — already past the interval, so no sleep.
+    limiter._last = 100.0
+    sleeps = []
+    with patch("src.utils.location.time.monotonic", side_effect=[101.5, 101.5]):
+        with patch("src.utils.location.time.sleep", side_effect=sleeps.append):
+            limiter.wait()
+
+    assert sleeps == []
+
+
+def test_get_coordinates_throttles_on_cache_miss():
+    with patch("src.utils.location.Nominatim") as mock_nom:
+        instance = mock_nom.return_value
+        instance.geocode.return_value = MagicMock(latitude=1.0, longitude=2.0)
+
+        get_coordinates.cache_clear()
+        with patch.object(loc_module._geocode_limiter, "wait") as mock_wait:
+            get_coordinates("Throttled Address")  # cache miss -> throttled
+            get_coordinates("Throttled Address")  # cache hit -> no throttle
+
+        assert mock_wait.call_count == 1
+        assert instance.geocode.call_count == 1
+
+
+def test_get_coordinates_not_throttled_when_disabled(monkeypatch):
+    from src.settings import settings
+
+    monkeypatch.setattr(settings, "geocode_enabled", False)
+    get_coordinates.cache_clear()
+    with patch.object(loc_module._geocode_limiter, "wait") as mock_wait:
+        result = get_coordinates("Anywhere")
+
+    assert result is None
+    mock_wait.assert_not_called()
 
 
 # --- parse_duration tests ---

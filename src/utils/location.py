@@ -4,25 +4,51 @@ Geocoding results are cached in-process using :func:`functools.lru_cache`
 so that repeated lookups for the same address (common when many events
 share a venue) do not generate redundant HTTP requests to Nominatim.
 
+Live (cache-miss) lookups are additionally throttled to at most one per
+second by :data:`_geocode_limiter` to comply with Nominatim's usage policy.
+
 Note:
     Nominatim's usage policy requires a meaningful ``User-Agent`` string
     and prohibits more than one request per second.  The ``user_agent``
     value is taken from :data:`src.settings.settings` so it can be
     configured via the ``USER_AGENT`` environment variable.
-
-    **Known limitation**: no rate-limiting is implemented.  When many
-    distinct addresses are geocoded in a single request (e.g. a large CSV
-    being served for the first time), requests may arrive at Nominatim
-    faster than one per second.  The LRU cache mitigates this for repeated
-    addresses but does not throttle the initial burst.
 """
 
 import re
+import threading
+import time
 from functools import lru_cache
 
 from geopy.geocoders import Nominatim
 
 from src.settings import settings
+
+
+class _RateLimiter:
+    """Enforce a minimum interval between successive ``wait()`` calls.
+
+    Thread-safe: FastAPI serves sync routes from a threadpool, so several
+    requests may geocode at once.  The lock guarantees the one-request-per-
+    second invariant holds across all of them.  Blocking with
+    ``time.sleep`` is fine here because it runs in a worker thread, not on
+    the event loop.
+    """
+
+    def __init__(self, min_interval: float) -> None:
+        self._min_interval = min_interval
+        self._lock = threading.Lock()
+        self._last = 0.0
+
+    def wait(self) -> None:
+        with self._lock:
+            remaining = self._min_interval - (time.monotonic() - self._last)
+            if remaining > 0:
+                time.sleep(remaining)
+            self._last = time.monotonic()
+
+
+# Nominatim allows at most one request per second.
+_geocode_limiter = _RateLimiter(1.0)
 
 
 @lru_cache(maxsize=128)
@@ -33,6 +59,10 @@ def get_coordinates(address: str) -> tuple[float, float] | None:
     string, so identical addresses are only geocoded once per process
     lifetime.  Geocoding can be disabled globally by setting
     ``GEOCODE_ENABLED=false`` in the environment.
+
+    Live (cache-miss) lookups are throttled to one request per second via
+    :data:`_geocode_limiter`.  Cached and disabled lookups return without
+    waiting, since they never reach the network.
 
     Args:
         address: A full address string to geocode, e.g.
@@ -46,6 +76,7 @@ def get_coordinates(address: str) -> tuple[float, float] | None:
     if not settings.geocode_enabled:
         return None
 
+    _geocode_limiter.wait()
     geocoder = Nominatim(user_agent=settings.user_agent)
     try:
         location = geocoder.geocode(address)
