@@ -111,7 +111,7 @@ async def get_calendar(name: str):
 
     try:
         log.info("serve_calendar", feed=name, path=f"/{name}.ics")
-        ical_content = csv_to_ical(csv_path, name)
+        ical_content = await csv_to_ical(csv_path, name)
         return Response(content=ical_content, media_type="text/calendar")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
